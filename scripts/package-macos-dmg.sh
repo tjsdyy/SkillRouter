@@ -10,6 +10,7 @@ APP="$ROOT/target/$TARGET/release/bundle/macos/SkillRouter.app"
 OUT_DIR="$ROOT/target/$TARGET/release/bundle/dmg"
 OUT="$OUT_DIR/SkillRouter_${VERSION}_${ARCH_LABEL}.dmg"
 STAGE="$(mktemp -d -t skillrouter-dmg-stage)"
+SIGN_IDENTITY="${APPLE_SIGNING_IDENTITY:-}"
 
 cleanup() {
   rm -rf "$STAGE"
@@ -21,7 +22,20 @@ trap cleanup EXIT
   exit 1
 }
 
-codesign --force --deep --sign - "$APP"
+if [ -z "$SIGN_IDENTITY" ]; then
+  SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null \
+    | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' \
+    | head -1)"
+fi
+
+if [ -n "$SIGN_IDENTITY" ]; then
+  echo "signing with Developer ID: $SIGN_IDENTITY"
+  codesign --force --deep --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+else
+  echo "warning: Developer ID identity not found; falling back to ad-hoc signing" >&2
+  codesign --force --deep --sign - "$APP"
+fi
+
 codesign --verify --deep --strict --verbose=2 "$APP"
 
 mkdir -p "$OUT_DIR"

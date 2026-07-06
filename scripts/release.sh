@@ -128,6 +128,14 @@ X64_DMG="$ROOT/target/x86_64-apple-darwin/release/bundle/dmg/SkillRouter_${VERSI
 
 ok "本地 dmg 就绪: arm64=$(du -h "$ARM_DMG" | cut -f1)  x64=$(du -h "$X64_DMG" | cut -f1)"
 
+if [ -n "${APPLE_NOTARY_PROFILE:-}" ]; then
+  log "notarize + staple mac dmg（profile=$APPLE_NOTARY_PROFILE）"
+  scripts/notarize-macos-dmg.sh "$APPLE_NOTARY_PROFILE" "$ARM_DMG" "$X64_DMG"
+  ok "mac dmg 已公证"
+else
+  warn "未设置 APPLE_NOTARY_PROFILE，跳过 macOS notarization"
+fi
+
 log "等待 Windows CI 完成…"
 if ! gh run watch "$WIN_RUN_ID" -R "$REPO" --exit-status; then
   err "Windows CI 失败，查看 https://github.com/$REPO/actions/runs/$WIN_RUN_ID"
