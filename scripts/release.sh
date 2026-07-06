@@ -105,17 +105,19 @@ LOG_ARM="/tmp/skillrouter-release-arm64.log"
 LOG_X64="/tmp/skillrouter-release-x64.log"
 
 log "  build aarch64-apple-darwin → 日志 $LOG_ARM"
-if ! pnpm tauri build --bundles dmg --target aarch64-apple-darwin > "$LOG_ARM" 2>&1; then
+if ! pnpm tauri build --bundles app --target aarch64-apple-darwin > "$LOG_ARM" 2>&1; then
   err "mac arm64 build 失败，最后 30 行日志:
 $(tail -30 "$LOG_ARM")"
 fi
+scripts/package-macos-dmg.sh aarch64-apple-darwin "$VERSION" aarch64 >> "$LOG_ARM" 2>&1
 ok "  mac arm64 完成"
 
 log "  build x86_64-apple-darwin → 日志 $LOG_X64"
-if ! pnpm tauri build --bundles dmg --target x86_64-apple-darwin > "$LOG_X64" 2>&1; then
+if ! pnpm tauri build --bundles app --target x86_64-apple-darwin > "$LOG_X64" 2>&1; then
   err "mac x64 build 失败，最后 30 行日志:
 $(tail -30 "$LOG_X64")"
 fi
+scripts/package-macos-dmg.sh x86_64-apple-darwin "$VERSION" x64 >> "$LOG_X64" 2>&1
 ok "  mac x64 完成"
 
 ARM_DMG="$ROOT/target/aarch64-apple-darwin/release/bundle/dmg/SkillRouter_${VERSION}_aarch64.dmg"
