@@ -1,0 +1,24 @@
+[package]
+name = "skillrouter-cli"
+version = "0.1.0"
+description = "SkillRouter CLI — Agent 对话框驱动的命令行接口"
+authors = ["SkillRouter Team"]
+license = "Apache-2.0"
+edition = "2021"
+rust-version = "1.77"
+
+[[bin]]
+name = "skillrouter-cli"
+path = "src/main.rs"
+
+[dependencies]
+# TODO(skillrouter): update references from clawheart_lib to skillrouter_lib after CLI rewrite
+skillrouter_lib = { package = "skillrouter", path = "../src-tauri", default-features = false, features = ["storage", "agents_real"] }
+
+clap = { version = "4.5", features = ["derive"] }
+rpassword = "7.3"
+
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+dirs = "5.0"
+

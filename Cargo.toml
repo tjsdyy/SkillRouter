@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+# src-tauri-cli removed from workspace: references deleted security modules
+# and needs a separate rewrite pass for SkillRouter branding.
+members = ["src-tauri"]
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+incremental = false
+opt-level = "s"
+strip = true
+
+[profile.dev]
+incremental = true

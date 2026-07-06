@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><base href="/s/bJIk_vKdpSl5/">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillRouter</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg-start:#e4ddf2;
+  --bg-mid:#ede6f0;
+  --bg-end:#f3ecee;
+  --glass:rgba(255,255,255,0.32);
+  --glass-strong:rgba(255,255,255,0.52);
+  --glass-hover:rgba(255,255,255,0.62);
+  --glass-edge:rgba(255,255,255,0.7);
+  --divider:rgba(0,0,0,0.05);
+  --divider-strong:rgba(0,0,0,0.08);
+  --text:#18181b;
+  --text-dim:#6b6b78;
+  --text-muted:#9898a8;
+  --accent:#6c5ce7;
+  --accent-light:#8b7cf7;
+  --accent-dim:rgba(108,92,231,0.1);
+  --accent-glow:rgba(108,92,231,0.18);
+  --green:#16a34a;
+  --green-dim:rgba(22,163,74,0.08);
+  --cyan:#0891b2;
+  --cyan-dim:rgba(8,145,178,0.06);
+  --amber:#b45309;
+  --amber-dim:rgba(180,83,9,0.06);
+  --rose:#be123c;
+  --rose-dim:rgba(190,18,60,0.06);
+  --shadow:0 8px 24px rgba(0,0,0,0.04),0 2px 4px rgba(0,0,0,0.02);
+  --shadow-lg:0 16px 40px rgba(0,0,0,0.06),0 4px 8px rgba(0,0,0,0.03);
+  --shadow-glow:0 8px 28px rgba(108,92,231,0.12),0 0 0 1px rgba(108,92,231,0.2);
+  --radius:10px;
+  --radius-sm:7px;
+  --font:-apple-system,BlinkMacSystemFont,'SF Pro Display','Inter',system-ui,sans-serif;
+  --mono:'SF Mono','JetBrains Mono','Fira Code',monospace;
+}
+
+html{font-size:13px;-webkit-font-smoothing:antialiased}
+body{
+  font-family:var(--font);
+  background:linear-gradient(155deg,var(--bg-start) 0%,var(--bg-mid) 45%,var(--bg-end) 100%);
+  color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column;
+  position:relative;
+}
+
+/* ─── Aurora background blobs ─── */
+.aurora{
+  position:fixed;border-radius:50%;pointer-events:none;z-index:0;
+  filter:blur(80px);opacity:0.5;
+}
+.aurora-1{
+  width:520px;height:520px;
+  background:radial-gradient(circle,rgba(108,92,231,0.2),transparent 70%);
+  top:-120px;left:-80px;
+}
+.aurora-2{
+  width:440px;height:440px;
+  background:radial-gradient(circle,rgba(139,92,246,0.15),transparent 70%);
+  bottom:-100px;right:-60px;
+}
+.aurora-3{
+  width:320px;height:320px;
+  background:radial-gradient(circle,rgba(236,72,153,0.08),transparent 70%);
+  top:40%;right:15%;
+}
+
+/* subtle grain overlay */
+body::after{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.3'/%3E%3C/svg%3E");
+  background-repeat:repeat;background-size:128px;
+  opacity:0.12;pointer-events:none;z-index:0;
+}
+
+/* ─── Title bar ─── */
+.titlebar{
+  display:flex;align-items:center;padding:0 16px;height:38px;
+  background:transparent;-webkit-app-region:drag;user-select:none;flex-shrink:0;position:relative;z-index:2;
+}
+.titlebar-left{display:flex;align-items:center;gap:8px;padding:0 4px}
+.titlebar-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent-light));
+  box-shadow:0 0 6px rgba(108,92,231,0.3);
+  -webkit-app-region:no-drag;
+}
+.titlebar h1{font-size:11.5px;font-weight:600;color:var(--text-dim)}
+.titlebar-badge{
+  font-size:9px;background:rgba(255,255,255,0.25);color:var(--text-muted);
+  padding:1px 5px;border-radius:3px;margin-left:3px;backdrop-filter:blur(12px);
+}
+.titlebar-right{margin-left:auto;display:flex;gap:4px;-webkit-app-region:no-drag}
+.titlebar-right button{
+  background:none;border:none;color:var(--text-muted);cursor:pointer;
+  width:22px;height:22px;border-radius:4px;display:flex;align-items:center;justify-content:center;
+  font-size:10px;transition:all 0.12s;
+}
+.titlebar-right button:hover{background:rgba(255,255,255,0.3);color:var(--text-dim)}
+
+/* ─── Floating Tab Pills ─── */
+.tabbar-wrap{
+  display:flex;justify-content:center;padding:6px 16px 10px;flex-shrink:0;position:relative;z-index:2;
+}
+.tabbar{
+  display:flex;align-items:center;gap:2px;
+  background:rgba(255,255,255,0.4);
+  backdrop-filter:blur(32px) saturate(1.6);
+  -webkit-backdrop-filter:blur(32px) saturate(1.6);
+  border-radius:24px;padding:4px;
+  box-shadow:0 4px 20px rgba(0,0,0,0.04),0 0 0 1px rgba(255,255,255,0.7) inset;
+}
+.tab{
+  display:flex;align-items:center;gap:5px;padding:5px 15px;
+  font-size:12px;font-weight:500;color:var(--text-dim);
+  background:transparent;border:none;cursor:pointer;font-family:var(--font);
+  white-space:nowrap;border-radius:20px;transition:all 0.25s;
+  position:relative;
+}
+.tab:hover{color:var(--text);background:rgba(255,255,255,0.15)}
+.tab.active{
+  background:rgba(255,255,255,0.55);
+  color:var(--text);font-weight:600;
+  box-shadow:0 2px 8px rgba(0,0,0,0.04),0 0 0 1px rgba(255,255,255,0.85) inset;
+}
+.tab-badge{
+  font-size:9px;padding:1px 5px;border-radius:8px;font-family:var(--mono);
+  background:rgba(0,0,0,0.04);color:var(--text-muted);
+}
+.tab.active .tab-badge{background:rgba(108,92,231,0.12);color:var(--accent)}
+
+/* ─── Content ─── */
+.content{flex:1;overflow-y:auto;padding:4px 20px 20px;position:relative;z-index:1;}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-track{background:transparent}
+.content::-webkit-scrollbar-thumb{background:var(--divider-strong);border-radius:2px}
+
+.panel{display:none}
+.panel.active{display:block}
+.panel.active{animation:fadeSlide 0.3s ease}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── Section ─── */
+.section{margin-bottom:16px}
+.section-header{
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding:0 2px;
+}
+.section-title{font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em}
+.section-action{font-size:11px;color:var(--accent);cursor:pointer;background:none;border:none;font-family:var(--font);padding:2px 4px;border-radius:4px;transition:background 0.12s}
+.section-action:hover{background:var(--accent-dim)}
+
+/* ─── Floating stat cards ─── */
+.stats-row{display:flex;gap:10px;margin-bottom:16px}
+.stat-card{
+  flex:1;background:var(--glass);border-radius:var(--radius-sm);
+  padding:12px 14px;display:flex;align-items:center;gap:10px;
+  box-shadow:var(--shadow);
+  backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);
+  border:1px solid var(--glass-edge);
+  transition:all 0.2s;
+}
+.stat-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px);background:var(--glass-hover)}
+.stat-ring{width:40px;height:40px;position:relative;flex-shrink:0}
+.stat-ring svg{transform:rotate(-90deg)}
+.stat-ring-value{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:600;font-family:var(--mono);color:var(--text);
+}
+.stat-label{font-size:10px;color:var(--text-dim);margin-bottom:1px}
+.stat-number{font-size:16px;font-weight:700;letter-spacing:-0.02em}
+.stat-detail{font-size:10px;color:var(--text-muted);margin-top:1px}
+
+/* ─── Route cards ─── */
+.route-cards{display:flex;flex-direction:column;gap:6px}
+.route-card{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  background:var(--glass);border-radius:var(--radius-sm);
+  box-shadow:var(--shadow);cursor:pointer;transition:all 0.18s;
+  backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);
+  border:1px solid var(--glass-edge);
+}
+.route-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px);background:var(--glass-hover)}
+.route-card.active{box-shadow:var(--shadow-glow);background:rgba(255,255,255,0.4)}
+.route-icon{
+  width:26px;height:26px;border-radius:6px;display:flex;
+  align-items:center;justify-content:center;font-size:12px;flex-shrink:0;
+}
+.route-body{flex:1;min-width:0}
+.route-name{font-size:12px;font-weight:500;display:flex;align-items:center;gap:5px}
+.route-provider{font-size:10.5px;color:var(--text-dim);margin-top:1px}
+.route-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.route-dot.on{background:var(--green);box-shadow:0 0 6px rgba(22,163,74,0.35)}
+.route-dot.off{background:var(--text-muted)}
+
+/* ─── Metric cards ─── */
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.metric-card{
+  background:var(--glass);border-radius:var(--radius-sm);padding:12px 14px;
+  box-shadow:var(--shadow);position:relative;overflow:hidden;
+  backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);
+  border:1px solid var(--glass-edge);
+  transition:all 0.2s;
+}
+.metric-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px)}
+.metric-bar{
+  position:absolute;top:0;left:0;right:0;height:2px;
+}
+.metric-bar.purple{background:linear-gradient(90deg,var(--accent),var(--accent-light))}
+.metric-bar.green{background:linear-gradient(90deg,var(--green),#4ade80)}
+.metric-bar.cyan{background:linear-gradient(90deg,var(--cyan),#22d3ee)}
+.metric-bar.amber{background:linear-gradient(90deg,var(--amber),#fbbf24)}
+.metric-label{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:3px}
+.metric-value{font-size:20px;font-weight:700;letter-spacing:-0.02em;font-family:var(--mono)}
+.metric-detail{font-size:10px;color:var(--text-muted);margin-top:2px}
+
+/* ─── Item list ─── */
+.items{display:flex;flex-direction:column;gap:6px}
+.item{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;
+  background:var(--glass);border-radius:var(--radius-sm);
+  box-shadow:var(--shadow);transition:all 0.18s;
+  backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);
+  border:1px solid var(--glass-edge);
+}
+.item:hover{background:var(--glass-hover);box-shadow:var(--shadow-lg);transform:translateY(-1px)}
+.item-icon{
+  width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;
+  font-size:11px;flex-shrink:0;background:var(--divider);color:var(--text-dim);
+}
+.item-body{flex:1;min-width:0}
+.item-title{font-size:12px;font-weight:500}
+.item-desc{font-size:10.5px;color:var(--text-dim);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-meta{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.item-score{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--text-dim)}
+.item-tag{font-size:9px;padding:1px 5px;border-radius:3px;background:rgba(0,0,0,0.04);color:var(--text-muted);font-family:var(--mono)}
+.item-action{
+  font-size:10.5px;padding:3px 10px;border-radius:5px;border:none;cursor:pointer;
+  font-family:var(--font);font-weight:500;transition:all 0.12s;
+}
+.item-action.primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent-light));color:#fff;
+  box-shadow:0 2px 8px rgba(108,92,231,0.2);
+}
+.item-action.primary:hover{opacity:0.92;box-shadow:0 4px 12px rgba(108,92,231,0.3)}
+.item-action.ghost{background:transparent;color:var(--text-dim)}
+.item-action.ghost:hover{background:rgba(255,255,255,0.25);color:var(--text)}
+
+/* ─── Card grid ─── */
+.card-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rec-card{
+  background:var(--glass);border-radius:var(--radius-sm);padding:12px 14px;
+  box-shadow:var(--shadow);transition:all 0.25s;
+  backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);
+  border:1px solid var(--glass-edge);
+  position:relative;overflow:hidden;
+}
+.rec-card::before{
+  content:'';position:absolute;top:0;left:-50%;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.08),transparent);
+  transform:skewX(-20deg);transition:left 0.6s;pointer-events:none;
+}
+.rec-card:hover::before{left:100%}
+.rec-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px);background:var(--glass-hover)}
+.rec-card-icon{
+  width:28px;height:28px;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;font-size:12px;margin-bottom:8px;
+  background:rgba(255,255,255,0.2);
+}
+.rec-card-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:3px}
+.rec-card-title{font-size:12.5px;font-weight:600}
+.rec-card-badge{font-size:9px;padding:1px 6px;border-radius:4px;font-weight:500;font-family:var(--mono);white-space:nowrap}
+.rec-card-badge.green{background:var(--green-dim);color:var(--green)}
+.rec-card-badge.amber{background:var(--amber-dim);color:var(--amber)}
+.rec-card-desc{font-size:11px;color:var(--text-dim);line-height:1.4;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rec-bar{height:4px;background:rgba(0,0,0,0.05);border-radius:2px;overflow:hidden;margin-bottom:7px}
+.rec-bar-fill{height:100%;border-radius:2px;transition:width 0.5s}
+.rec-tags{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:5px}
+.rec-tag{font-size:9px;padding:1px 5px;border-radius:3px;background:rgba(0,0,0,0.04);color:var(--text-muted)}
+.rec-footer{display:flex;align-items:center;justify-content:space-between;padding-top:7px;border-top:1px solid rgba(0,0,0,0.04)}
+.rec-stat{font-size:10.5px;color:var(--text-dim)}
+.rec-btn{
+  font-size:10.5px;padding:3px 10px;border-radius:5px;cursor:pointer;font-family:var(--font);font-weight:500;transition:all 0.12s;
+}
+.rec-btn.primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent-light));border:none;color:#fff;
+  box-shadow:0 2px 6px rgba(108,92,231,0.15);
+}
+.rec-btn.primary:hover{opacity:0.92;box-shadow:0 4px 12px rgba(108,92,231,0.25)}
+.rec-btn.ghost{background:transparent;border:1px solid rgba(0,0,0,0.06);color:var(--text-dim)}
+.rec-btn.ghost:hover{background:rgba(255,255,255,0.2);color:var(--text);border-color:rgba(0,0,0,0.1)}
+
+/* ─── Pills ─── */
+.pills{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.pill{
+  padding:3px 10px;font-size:10.5px;border-radius:12px;
+  background:var(--glass);color:var(--text-dim);cursor:pointer;font-family:var(--font);transition:all 0.15s;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,0.3);
+}
+.pill:hover{background:var(--glass-hover);color:var(--text)}
+.pill.active{background:rgba(255,255,255,0.5);border-color:var(--accent);color:var(--accent);font-weight:500}
+
+/* ─── Status pill ─── */
+.status-pill{
+  display:inline-flex;align-items:center;gap:3px;
+  font-size:9px;padding:1px 6px;border-radius:3px;font-weight:500;
+}
+.status-pill.green{background:var(--green-dim);color:var(--green)}
+.status-pill.accent{background:var(--accent-dim);color:var(--accent)}
+
+/* ─── MCP bar ─── */
+.mcp-bar{
+  background:var(--glass);border-radius:var(--radius-sm);
+  padding:9px 12px;display:flex;align-items:center;gap:10px;
+  box-shadow:var(--shadow);backdrop-filter:blur(28px) saturate(1.4);
+  -webkit-backdrop-filter:blur(28px) saturate(1.4);
+  border:1px solid var(--glass-edge);
+}
+.mcp-label{font-size:10px;color:var(--text-dim);flex-shrink:0}
+.mcp-tags{display:flex;gap:3px;flex:1}
+.mcp-tag{font-size:9px;padding:1px 5px;border-radius:3px;background:rgba(0,0,0,0.04);color:var(--text-muted)}
+
+/* ─── Mini stat ─── */
+.mini-stat{text-align:center;flex-shrink:0}
+.mini-stat-val{font-family:var(--mono);font-size:16px;font-weight:700}
+.mini-stat-lbl{font-size:9px;color:var(--text-muted);margin-top:1px}
+
+/* ─── Compact stats ─── */
+.compact-stats{display:flex;gap:10px;margin-bottom:14px}
+.compact-stat{
+  display:flex;align-items:center;gap:8px;background:var(--glass);
+  border-radius:var(--radius-sm);padding:8px 12px;flex:1;
+  box-shadow:var(--shadow);backdrop-filter:blur(28px) saturate(1.4);
+  -webkit-backdrop-filter:blur(28px) saturate(1.4);
+  border:1px solid var(--glass-edge);
+  transition:all 0.15s;
+}
+.compact-stat:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px)}
+.compact-stat-val{font-family:var(--mono);font-size:14px;font-weight:700}
+.compact-stat-lbl{font-size:10px;color:var(--text-dim)}
+
+/* ─── Animations ─── */
+.panel.active .rec-card,.panel.active .metric-card,.panel.active .item{
+  animation:cardIn 0.35s ease both;
+}
+.panel.active .rec-card:nth-child(2){animation-delay:0.04s}
+.panel.active .rec-card:nth-child(3){animation-delay:0.08s}
+.panel.active .rec-card:nth-child(4){animation-delay:0.1s}
+.panel.active .rec-card:nth-child(5){animation-delay:0.12s}
+.panel.active .rec-card:nth-child(6){animation-delay:0.14s}
+.panel.active .metric-card:nth-child(2){animation-delay:0.04s}
+.panel.active .metric-card:nth-child(3){animation-delay:0.08s}
+.panel.active .metric-card:nth-child(4){animation-delay:0.12s}
+.panel.active .item:nth-child(2){animation-delay:0.03s}
+.panel.active .item:nth-child(3){animation-delay:0.06s}
+.panel.active .item:nth-child(4){animation-delay:0.09s}
+.panel.active .item:nth-child(5){animation-delay:0.12s}
+.panel.active .item:nth-child(6){animation-delay:0.15s}
+@keyframes cardIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── Stat card stagger ─── */
+.panel.active .stat-card,.panel.active .compact-stat,.panel.active .route-card{
+  animation:cardIn 0.35s ease both;
+}
+.panel.active .stat-card:nth-child(2){animation-delay:0.04s}
+.panel.active .stat-card:nth-child(3){animation-delay:0.08s}
+.panel.active .stat-card:nth-child(4){animation-delay:0.12s}
+.panel.active .compact-stat:nth-child(2){animation-delay:0.04s}
+.panel.active .compact-stat:nth-child(3){animation-delay:0.08s}
+.panel.active .compact-stat:nth-child(4){animation-delay:0.12s}
+.panel.active .route-card:nth-child(2){animation-delay:0.04s}
+.panel.active .route-card:nth-child(3){animation-delay:0.08s}
+.panel.active .route-card:nth-child(4){animation-delay:0.12s}
+</style>
+</head>
+<body>
+
+<!-- Aurora decor -->
+<div class="aurora aurora-1"></div>
+<div class="aurora aurora-2"></div>
+<div class="aurora aurora-3"></div>
+
+<div class="titlebar">
+  <div class="titlebar-left">
+    <div class="titlebar-dot"></div>
+    <h1>SkillRouter</h1>
+    <span class="titlebar-badge">v0.1</span>
+  </div>
+  <div class="titlebar-right">
+    <button>⚙</button>
+  </div>
+</div>
+
+<div class="tabbar-wrap">
+  <div class="tabbar">
+    <button class="tab active" data-panel="model">🧠 模型<span class="tab-badge">5</span></button>
+    <button class="tab" data-panel="skills">⊞ 技能<span class="tab-badge">8</span></button>
+    <button class="tab" data-panel="mcp">⊙ MCP<span class="tab-badge">18</span></button>
+    <button class="tab" data-panel="plugins">⌁ 插件<span class="tab-badge">6</span></button>
+  </div>
+</div>
+
+<div class="content">
+
+<!-- ═══ 模型 ═══ -->
+<div class="panel active" id="panel-model">
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-ring">
+        <svg width="40" height="40" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(0,0,0,0.06)" stroke-width="4"/>
+          <circle cx="20" cy="20" r="16" fill="none" stroke="var(--accent)" stroke-width="4"
+            stroke-dasharray="100.5" stroke-dashoffset="30.2" stroke-linecap="round"/>
+        </svg>
+        <span class="stat-ring-value">5</span>
+      </div>
+      <div class="stat-info">
+        <div class="stat-label">活跃路由</div>
+        <div class="stat-number" style="color:var(--accent)">5 / 7</div>
+        <div class="stat-detail">2 个离线</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-ring">
+        <svg width="40" height="40" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(0,0,0,0.06)" stroke-width="4"/>
+          <circle cx="20" cy="20" r="16" fill="none" stroke="var(--green)" stroke-width="4"
+            stroke-dasharray="100.5" stroke-dashoffset="10.1" stroke-linecap="round"/>
+        </svg>
+        <span class="stat-ring-value">99%</span>
+      </div>
+      <div class="stat-info">
+        <div class="stat-label">运行时长</div>
+        <div class="stat-number" style="color:var(--green)">99.2%</div>
+        <div class="stat-detail">近 30 天</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-ring">
+        <svg width="40" height="40" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(0,0,0,0.06)" stroke-width="4"/>
+          <circle cx="20" cy="20" r="16" fill="none" stroke="var(--amber)" stroke-width="4"
+            stroke-dasharray="100.5" stroke-dashoffset="50.3" stroke-linecap="round"/>
+        </svg>
+        <span class="stat-ring-value">284k</span>
+      </div>
+      <div class="stat-info">
+        <div class="stat-label">今日 Tokens</div>
+        <div class="stat-number">284,320</div>
+        <div class="stat-detail">较昨日 +12%</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-ring">
+        <svg width="40" height="40" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(0,0,0,0.06)" stroke-width="4"/>
+          <circle cx="20" cy="20" r="16" fill="none" stroke="var(--cyan)" stroke-width="4"
+            stroke-dasharray="100.5" stroke-dashoffset="20.1" stroke-linecap="round"/>
+        </svg>
+        <span class="stat-ring-value">$4.3</span>
+      </div>
+      <div class="stat-info">
+        <div class="stat-label">今日花费</div>
+        <div class="stat-number">$4.28</div>
+        <div class="stat-detail">342 次请求</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header"><span class="section-title">路由列表</span><span style="font-size:10px;color:var(--text-muted)">拖拽排序</span></div>
+    <div class="route-cards">
+      <div class="route-card active">
+        <div class="route-icon" style="background:rgba(16,163,127,0.12);color:#10a37f">⌘</div>
+        <div class="route-body">
+          <div class="route-name">Claude Code <span class="status-pill green">● 在线</span></div>
+          <div class="route-provider">MiniMax M2.7 · api.minimax.io</div>
+        </div>
+        <span class="route-dot on"></span>
+      </div>
+      <div class="route-card">
+        <div class="route-icon" style="background:rgba(59,130,246,0.12);color:#3b82f6">⟩</div>
+        <div class="route-body">
+          <div class="route-name">Codex CLI <span class="status-pill green">● 在线</span></div>
+          <div class="route-provider">OpenAI GPT-4 · api.openai.com</div>
+        </div>
+        <span class="route-dot on"></span>
+      </div>
+      <div class="route-card">
+        <div class="route-icon" style="background:rgba(66,133,244,0.12);color:#4285f4">◇</div>
+        <div class="route-body">
+          <div class="route-name">Gemini CLI <span class="status-pill accent">○ 待机</span></div>
+          <div class="route-provider">Gemini 2.0 Flash · googleapis.com</div>
+        </div>
+        <span class="route-dot on"></span>
+      </div>
+      <div class="route-card">
+        <div class="route-icon" style="background:rgba(139,92,246,0.12);color:#8b5cf6">⎔</div>
+        <div class="route-body">
+          <div class="route-name">OpenClaw</div>
+          <div class="route-provider">Claude Sonnet 4 · api.anthropic.com</div>
+        </div>
+        <span class="route-dot off"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="mcp-bar">
+    <span class="mcp-label">已接入 MCP</span>
+    <div class="mcp-tags">
+      <span class="mcp-tag" style="background:var(--accent-dim);color:var(--accent)">filesystem</span>
+      <span class="mcp-tag">github</span>
+      <span class="mcp-tag">sequential-thinking</span>
+      <span class="mcp-tag">playwright</span>
+      <span class="mcp-tag">+2</span>
+    </div>
+    <span style="font-size:9px;color:var(--text-muted)">管理 →</span>
+  </div>
+</div>
+
+<!-- ═══ 技能 ═══ -->
+<div class="panel" id="panel-skills">
+  <div class="metric-grid">
+    <div class="metric-card">
+      <div class="metric-bar purple"></div>
+      <div class="metric-label">已安装</div>
+      <div class="metric-value">8</div>
+      <div class="metric-detail">内容创作领域</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-bar green"></div>
+      <div class="metric-label">已启用</div>
+      <div class="metric-value" style="color:var(--green)">5</div>
+      <div class="metric-detail">启用率 62%</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-bar cyan"></div>
+      <div class="metric-label">平均分</div>
+      <div class="metric-value" style="color:var(--cyan)">89.3</div>
+      <div class="metric-detail">人工评测</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-bar amber"></div>
+      <div class="metric-label">使用量</div>
+      <div class="metric-value" style="color:var(--amber)">1.2k</div>
+      <div class="metric-detail">次 / 周</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header"><span class="section-title">内容创作</span><button class="section-action">+ 添加</button></div>
+    <div class="items">
+      <div class="item">
+        <div class="item-icon" style="background:var(--accent-dim);color:var(--accent)">◆</div>
+        <div class="item-body"><div class="item-title">PPT 大师</div><div class="item-desc">自动生成大纲和设计的演示文稿工具</div></div>
+        <div class="item-meta"><span class="item-score">92</span><span class="item-tag">v1.0</span></div>
+        <button class="item-action primary">启用</button>
+      </div>
+      <div class="item">
+        <div class="item-icon" style="background:var(--green-dim);color:var(--green)">◆</div>
+        <div class="item-body"><div class="item-title">文案高手</div><div class="item-desc">多风格文案生成，支持 A/B 测试</div></div>
+        <div class="item-meta"><span class="item-score">90</span><span class="item-tag">v1.0</span></div>
+        <button class="item-action primary">启用</button>
+      </div>
+      <div class="item">
+        <div class="item-icon" style="background:var(--cyan-dim);color:var(--cyan)">◆</div>
+        <div class="item-body"><div class="item-title">翻译大师</div><div class="item-desc">50+ 语言专业翻译，保留原文风格</div></div>
+        <div class="item-meta"><span class="item-score">95</span><span class="item-tag">v1.0</span></div>
+        <button class="item-action primary">启用</button>
+      </div>
+      <div class="item">
+        <div class="item-icon" style="background:var(--amber-dim);color:var(--amber)">◆</div>
+        <div class="item-body"><div class="item-title">润色专家</div><div class="item-desc">多维度文本润色，提升可读性</div></div>
+        <div class="item-meta"><span class="item-score">91</span><span class="item-tag">v1.0</span></div>
+        <button class="item-action primary">启用</button>
+      </div>
+      <div class="item">
+        <div class="item-icon" style="background:rgba(0,0,0,0.03);color:var(--text-dim)">◆</div>
+        <div class="item-body"><div class="item-title">故事编剧</div><div class="item-desc">三幕结构剧本生成与叙事设计</div></div>
+        <div class="item-meta"><span class="item-score">88</span><span class="item-tag">v1.0</span></div>
+        <button class="item-action ghost">启用</button>
+      </div>
+      <div class="item">
+        <div class="item-icon" style="background:rgba(0,0,0,0.03);color:var(--text-dim)">◆</div>
+        <div class="item-body"><div class="item-title">标题大师</div><div class="item-desc">高点击率标题生成，SEO 优化</div></div>
+        <div class="item-meta"><span class="item-score">87</span><span class="item-tag">v1.0</span></div>
+        <button class="item-action ghost">启用</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MCP ═══ -->
+<div class="panel" id="panel-mcp">
+  <div class="compact-stats">
+    <div class="compact-stat"><span class="compact-stat-val" style="color:var(--accent)">42</span><span class="compact-stat-lbl">可用</span></div>
+    <div class="compact-stat"><span class="compact-stat-val" style="color:var(--green)">6</span><span class="compact-stat-lbl">已连接</span></div>
+    <div class="compact-stat"><span class="compact-stat-val">18</span><span class="compact-stat-lbl">人工精选</span></div>
+    <div class="compact-stat"><span class="compact-stat-val">4.6</span><span class="compact-stat-lbl">平均评分</span></div>
+  </div>
+
+  <div class="pills">
+    <button class="pill active">全部</button>
+    <button class="pill">文件系统</button>
+    <button class="pill">数据库</button>
+    <button class="pill">Web</button>
+    <button class="pill">AI/ML</button>
+    <button class="pill">浏览器</button>
+  </div>
+
+  <div class="card-grid">
+    <div class="rec-card">
+      <div class="rec-card-icon" style="background:var(--accent-dim);color:var(--accent)">⊙</div>
+      <div class="rec-card-row"><div class="rec-card-title">Filesystem</div><span class="rec-card-badge green">96</span></div>
+      <div class="rec-card-desc">安全的文件读写和搜索访问</div>
+      <div class="rec-tags"><span class="rec-tag" style="background:var(--accent-dim);color:var(--accent)">官方</span><span class="rec-tag">file</span></div>
+      <div class="rec-footer"><span class="rec-stat">4.2k 连接</span><button class="rec-btn primary">接入</button></div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-card-icon" style="background:var(--green-dim);color:var(--green)">⊙</div>
+      <div class="rec-card-row"><div class="rec-card-title">GitHub</div><span class="rec-card-badge green">94</span></div>
+      <div class="rec-card-desc">管理 Issues、PR 和代码仓库</div>
+      <div class="rec-tags"><span class="rec-tag" style="background:var(--accent-dim);color:var(--accent)">官方</span><span class="rec-tag">git</span></div>
+      <div class="rec-footer"><span class="rec-stat">3.8k 连接</span><button class="rec-btn primary">接入</button></div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-card-icon" style="background:var(--cyan-dim);color:var(--cyan)">⊙</div>
+      <div class="rec-card-row"><div class="rec-card-title">Seq Thinking</div><span class="rec-card-badge green">93</span></div>
+      <div class="rec-card-desc">分步推理和问题分解</div>
+      <div class="rec-tags"><span class="rec-tag" style="background:var(--accent-dim);color:var(--accent)">官方</span><span class="rec-tag">推理</span></div>
+      <div class="rec-footer"><span class="rec-stat">3.5k 连接</span><button class="rec-btn primary">接入</button></div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-card-icon" style="background:var(--amber-dim);color:var(--amber)">⊙</div>
+      <div class="rec-card-row"><div class="rec-card-title">Playwright</div><span class="rec-card-badge green">91</span></div>
+      <div class="rec-card-desc">浏览器自动化操作和数据抓取</div>
+      <div class="rec-tags"><span class="rec-tag">浏览器</span><span class="rec-tag">自动化</span></div>
+      <div class="rec-footer"><span class="rec-stat">2.1k 连接</span><button class="rec-btn ghost">详情</button></div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-card-icon" style="background:var(--rose-dim);color:var(--rose)">⊙</div>
+      <div class="rec-card-row"><div class="rec-card-title">PostgreSQL</div><span class="rec-card-badge green">90</span></div>
+      <div class="rec-card-desc">数据库查询和 Schema 探索</div>
+      <div class="rec-tags"><span class="rec-tag">database</span><span class="rec-tag">sql</span></div>
+      <div class="rec-footer"><span class="rec-stat">1.6k 连接</span><button class="rec-btn ghost">详情</button></div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-card-icon" style="background:rgba(0,0,0,0.03);color:var(--text-dim)">⊙</div>
+      <div class="rec-card-row"><div class="rec-card-title">Memory</div><span class="rec-card-badge green">89</span></div>
+      <div class="rec-card-desc">跨会话持久化记忆管理</div>
+      <div class="rec-tags"><span class="rec-tag">memory</span><span class="rec-tag">context</span></div>
+      <div class="rec-footer"><span class="rec-stat">2.8k 连接</span><button class="rec-btn ghost">详情</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 插件 ═══ -->
+<div class="panel" id="panel-plugins">
+  <div class="compact-stats">
+    <div class="compact-stat"><span class="compact-stat-val" style="color:var(--accent)">18</span><span class="compact-stat-lbl">插件总数</span></div>
+    <div class="compact-stat"><span class="compact-stat-val" style="color:var(--green)">6</span><span class="compact-stat-lbl">已安装</span></div>
+    <div class="compact-stat"><span class="compact-stat-val">☆ 4.5</span><span class="compact-stat-lbl">平均评分</span></div>
+    <div class="compact-stat"><span class="compact-stat-val">8.4k</span><span class="compact-stat-lbl">总安装量</span></div>
+  </div>
+
+  <div class="pills">
+    <button class="pill active">全部</button>
+    <button class="pill">代码审查</button>
+    <button class="pill">测试</button>
+    <button class="pill">Git</button>
+    <button class="pill">文档</button>
+    <button class="pill">安全</button>
+  </div>
+
+  <div class="card-grid">
+    <div class="rec-card">
+      <div class="rec-card-icon" style="background:var(--accent-dim);color:var(--accent)">⌘</div>
+      <div class="rec-card-row"><div class="rec-card-title">Code Review</div><span class="rec-card-badge green">92</span></div>
+      <div class="rec-card-desc">自动检测 Bug、安全漏洞和代码风格问题</div>
+      <div class="rec-tags"><span class="rec-tag">review</span><span class="rec-tag">质量</span></div>
+      <div class="rec-footer"><span class="rec-stat">☆ 4.8 · 2.3k</span><button class="rec-btn primary">安装</button></div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-card-icon" style="background:var(--green-dim);color:var(--green)">⌘</div>
+      <div class="rec-card-row"><div class="rec-card-title">Test Pilot</div><span class="rec-card-badge green">90</span></div>
+      <div class="rec-card-desc">智能生成单元测试和集成测试</div>
+      <div class="rec-tags"><span class="rec-tag">test</span><span class="rec-tag">coverage</span></div>
+      <div class="rec-footer"><span class="rec-stat">☆ 4.7 · 1.8k</span><button class="rec-btn primary">安装</button></div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-card-icon" style="background:var(--cyan-dim);color:var(--cyan)">⌘</div>
+      <div class="rec-card-row"><div class="rec-card-title">Git Auto</div><span class="rec-card-badge green">88</span></div>
+      <div class="rec-card-desc">自动生成 commit、PR 和 changelog</div>
+      <div class="rec-tags"><span class="rec-tag">git</span><span class="rec-tag">auto</span></div>
+      <div class="rec-footer"><span class="rec-stat">☆ 4.6 · 3.1k</span><button class="rec-btn ghost">详情</button></div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-card-icon" style="background:var(--amber-dim);color:var(--amber)">⌘</div>
+      <div class="rec-card-row"><div class="rec-card-title">Doc Generator</div><span class="rec-card-badge amber">86</span></div>
+      <div class="rec-card-desc">自动生成 API 文档、README 和注释</div>
+      <div class="rec-tags"><span class="rec-tag">docs</span><span class="rec-tag">api</span></div>
+      <div class="rec-footer"><span class="rec-stat">☆ 4.4 · 950</span><button class="rec-btn ghost">详情</button></div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-card-icon" style="background:var(--rose-dim);color:var(--rose)">⌘</div>
+      <div class="rec-card-row"><div class="rec-card-title">Security Scan</div><span class="rec-card-badge amber">85</span></div>
+      <div class="rec-card-desc">依赖安全扫描，检测已知漏洞</div>
+      <div class="rec-tags"><span class="rec-tag">security</span><span class="rec-tag">audit</span></div>
+      <div class="rec-footer"><span class="rec-stat">☆ 4.5 · 1.2k</span><button class="rec-btn ghost">详情</button></div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-card-icon" style="background:rgba(0,0,0,0.03);color:var(--text-dim)">⌘</div>
+      <div class="rec-card-row"><div class="rec-card-title">Debug Assist</div><span class="rec-card-badge amber">84</span></div>
+      <div class="rec-card-desc">智能定位 Bug 根因，给出修复建议</div>
+      <div class="rec-tags"><span class="rec-tag">debug</span><span class="rec-tag">fix</span></div>
+      <div class="rec-footer"><span class="rec-stat">☆ 4.3 · 780</span><button class="rec-btn ghost">详情</button></div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-'+tab.dataset.panel).classList.add('active');
+  });
+});
+document.querySelectorAll('.pill').forEach(p => {
+  p.addEventListener('click', () => {
+    p.parentElement.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+    p.classList.add('active');
+  });
+});
+document.querySelectorAll('.route-card').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('.route-card').forEach(r => r.classList.remove('active'));
+    c.classList.add('active');
+  });
+});
+</script>
+
+</body>
+</html>
