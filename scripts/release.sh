@@ -84,7 +84,7 @@ if [ -n "$(git status --porcelain)" ]; then
   git commit -m "release: $TAG"
   git push origin "$BRANCH"
 else
-  ok "版本号已是 $VERSION，无需提交"
+  ok "version already set to $VERSION; no commit needed"
 fi
 
 log "触发 GitHub Actions Windows build"
